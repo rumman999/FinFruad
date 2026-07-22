@@ -1,0 +1,99 @@
+{
+  "model": "xgboost_v1_2026-07-23.pkl",
+  "scaler": "scaler.pkl",
+  "training_date": "2026-07-23",
+  "config": {
+    "seed": 42,
+    "data": {
+      "processed_path": "data/processed/paysim_400k.csv"
+    },
+    "split": {
+      "train_ratio": 0.7,
+      "val_ratio": 0.15,
+      "test_ratio": 0.15
+    },
+    "model": {
+      "name": "xgboost",
+      "max_depth": 6,
+      "learning_rate": 0.1,
+      "n_estimators": 500,
+      "subsample": 0.8,
+      "colsample_bytree": 0.8,
+      "early_stopping_rounds": 20,
+      "scale_pos_weight": null
+    },
+    "features": {
+      "raw": [
+        "amount",
+        "type",
+        "step",
+        "oldbalanceOrg",
+        "newbalanceOrig",
+        "oldbalanceDest",
+        "newbalanceDest"
+      ],
+      "engineered": [
+        "balance_delta",
+        "sender_txn_count",
+        "amount_to_avg_ratio",
+        "step_sin",
+        "step_cos"
+      ],
+      "exclude": [
+        "isFlaggedFraud",
+        "nameOrig",
+        "nameDest"
+      ]
+    },
+    "risk_tiers": {
+      "Low": 0.25,
+      "Medium": 0.5,
+      "High": 0.75,
+      "Critical": 1.0
+    }
+  },
+  "feature_names": [
+    "step",
+    "amount",
+    "oldbalanceOrg",
+    "newbalanceOrig",
+    "oldbalanceDest",
+    "newbalanceDest",
+    "type_CASH_IN",
+    "type_CASH_OUT",
+    "type_DEBIT",
+    "type_PAYMENT",
+    "type_TRANSFER",
+    "balance_delta",
+    "sender_txn_count",
+    "amount_to_avg_ratio",
+    "step_sin",
+    "step_cos"
+  ],
+  "risk_thresholds": {
+    "Low": 0.25,
+    "Medium": 0.5,
+    "High": 0.75,
+    "Critical": 1.0
+  },
+  "test_metrics": {
+    "accuracy": 0.9998666666666667,
+    "balanced_accuracy": 0.9979452551260337,
+    "precision": 0.9975609756097561,
+    "recall": 0.9959415584415584,
+    "f1": 0.9967506092607636,
+    "roc_auc": 0.9996636288942475,
+    "pr_auc": 0.9979632374121225,
+    "mcc": 0.9966828889932268,
+    "confusion_matrix": [
+      [
+        58765,
+        3
+      ],
+      [
+        5,
+        1227
+      ]
+    ]
+  }
+}

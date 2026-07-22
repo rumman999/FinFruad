@@ -19,7 +19,7 @@ def download_paysim(force: bool = False) -> str:
 
     print("Downloading PaySim dataset via kagglehub...")
     dataset_path = kagglehub.dataset_download(
-        "uciml/paySim-first-synthetic-fraud-detection-dataset"
+        "ealaxi/paysim1"
     )
     print(f"Downloaded to cache: {dataset_path}")
 

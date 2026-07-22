@@ -55,10 +55,8 @@ def prepare_features(df: pd.DataFrame, config: dict) -> tuple:
     feature_cols = [c for c in df_feat.columns if c not in exclude]
 
     X = df_feat[feature_cols].copy()
-    y = df_feat["isFraud"].values
-
-    X = pd.get_dummies(X, drop_first=False)
     X = X.astype(float)
+    y = df_feat["isFraud"].values
 
     print(f"Feature matrix: {X.shape[0]} rows, {X.shape[1]} columns")
     print(f"Features: {list(X.columns)}")
@@ -84,14 +82,13 @@ def train_model(X_train, y_train, X_val, y_val, config: dict) -> XGBClassifier:
         scale_pos_weight=scale_pos_weight,
         random_state=RANDOM_SEED,
         eval_metric="logloss",
-        use_label_encoder=False,
+        early_stopping_rounds=model_cfg["early_stopping_rounds"],
     )
 
     model.fit(
         X_train,
         y_train,
         eval_set=[(X_val, y_val)],
-        early_stopping_rounds=model_cfg["early_stopping_rounds"],
         verbose=True,
     )
 

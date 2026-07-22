@@ -9,6 +9,8 @@ from common.constants import (
     TYPE_COLUMN,
 )
 
+INTERNAL_COLUMNS = ["sender_avg_amount"]
+
 
 def engineer_features(df: pd.DataFrame) -> pd.DataFrame:
     result = df.copy()
@@ -18,14 +20,19 @@ def engineer_features(df: pd.DataFrame) -> pd.DataFrame:
     result = _compute_sender_rolling_features(result)
     result = _encode_step_cyclical(result)
 
+    drop_cols = ["isFlaggedFraud"] + INTERNAL_COLUMNS
+    drop_cols = [c for c in drop_cols if c in result.columns]
+    if drop_cols:
+        result = result.drop(columns=drop_cols)
+
     return result
 
 
 def _encode_type(df: pd.DataFrame) -> pd.DataFrame:
     type_dummies = pd.get_dummies(df[TYPE_COLUMN], prefix="type")
-    existing_type_cols = [c for c in type_dummies.columns if c in df.columns]
-    type_dummies = type_dummies.drop(columns=existing_type_cols, errors="ignore")
-    result = pd.concat([df, type_dummies.astype(int)], axis=1)
+    type_dummies = type_dummies.astype(int)
+    result = pd.concat([df, type_dummies], axis=1)
+    result = result.drop(columns=[TYPE_COLUMN])
     return result
 
 
@@ -46,7 +53,6 @@ def _compute_sender_rolling_features(df: pd.DataFrame) -> pd.DataFrame:
     for sender, group in df_sorted.groupby(SENDER_ID_COLUMN):
         indices = group.index
         amounts = group["amount"].values
-        steps = group[STEP_COLUMN].values
 
         cumulative_sum = 0.0
         cumulative_count = 0
@@ -70,8 +76,7 @@ def _compute_sender_rolling_features(df: pd.DataFrame) -> pd.DataFrame:
         lower=0.0, upper=1e6
     )
 
-    result = df_sorted.sort_index()
-    return result
+    return df_sorted.sort_index()
 
 
 def _encode_step_cyclical(df: pd.DataFrame) -> pd.DataFrame:

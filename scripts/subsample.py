@@ -1,6 +1,9 @@
 import os
+import sys
 
 import pandas as pd
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 from common.constants import RANDOM_SEED
 
@@ -12,7 +15,6 @@ RAW_CSV = os.path.join(RAW_DIR, "PS_20174392719_1491204439457_log.csv")
 OUTPUT_CSV = os.path.join(PROCESSED_DIR, "paysim_400k.csv")
 
 TOTAL_ROWS = 400_000
-TARGET_FRAUD_ROWS = None  # keep all fraud rows
 
 
 def subsample() -> None:
@@ -42,16 +44,32 @@ def subsample() -> None:
         f"(stratified by type)..."
     )
 
-    non_fraud_sampled = (
-        non_fraud.groupby("type", group_keys=False)
-        .apply(
-            lambda g: g.sample(
-                min(len(g), int(n_non_fraud_needed * len(g) / len(non_fraud))),
-                random_state=RANDOM_SEED,
-            )
+    type_proportions = non_fraud["type"].value_counts(normalize=True)
+    samples_per_type = {
+        t: max(1, int(round(prop * n_non_fraud_needed)))
+        for t, prop in type_proportions.items()
+    }
+
+    remainder = n_non_fraud_needed - sum(samples_per_type.values())
+    if remainder > 0:
+        for t in type_proportions.index:
+            if remainder <= 0:
+                break
+            cap = len(non_fraud[non_fraud["type"] == t])
+            available = cap - samples_per_type[t]
+            add = min(remainder, available)
+            samples_per_type[t] += add
+            remainder -= add
+
+    sampled_pieces = []
+    for t, n in samples_per_type.items():
+        g = non_fraud[non_fraud["type"] == t]
+        n = min(n, len(g))
+        sampled_pieces.append(
+            g.sample(n=n, random_state=RANDOM_SEED)
         )
-        .reset_index(drop=True)
-    )
+
+    non_fraud_sampled = pd.concat(sampled_pieces, ignore_index=True)
 
     sampled = pd.concat([fraud, non_fraud_sampled], ignore_index=True)
     sampled = sampled.sample(frac=1, random_state=RANDOM_SEED).reset_index(drop=True)

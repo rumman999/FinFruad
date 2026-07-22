@@ -76,7 +76,6 @@ def predict(transactions: list[TransactionInput]):
     df_feat = engineer_features(df)
 
     X = df_feat[[c for c in _feature_names if c in df_feat.columns]].copy()
-    X = pd.get_dummies(X, drop_first=False)
     for col in _feature_names:
         if col not in X.columns:
             X[col] = 0

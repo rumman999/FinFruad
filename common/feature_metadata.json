@@ -1,0 +1,32 @@
+{
+  "balance_delta": {
+    "calculation": "abs((oldbalanceOrg - amount) - newbalanceOrig)",
+    "rationale": "In PaySim, fraudulent transactions often show inconsistent balance updates — the sender's new balance does not match old_balance minus amount, which is a known signal of the simulator's fraud logic.",
+    "leakage_check": "All inputs (oldbalanceOrg, amount, newbalanceOrig) come from the current transaction row only. No future data is accessed.",
+    "availability_before_prediction": "Available at prediction time. All three raw fields are present in the incoming transaction."
+  },
+  "sender_txn_count": {
+    "calculation": "Number of prior transactions from the same sender (nameOrig) at steps strictly less than the current step. Computed per-sender using an expanding window sorted by step.",
+    "rationale": "Fraud accounts exhibit abnormal transaction cadences — either unusually high volume (mule behavior) or zero history (freshly created or stolen account).",
+    "leakage_check": "Verified via unit test: only rows with step < current row's step are included in the count. The current transaction is excluded.",
+    "availability_before_prediction": "Requires lookup of the sender's prior transaction history up to time t-1. Assumes the serving system maintains per-sender rolling counters."
+  },
+  "amount_to_avg_ratio": {
+    "calculation": "amount / (average amount from the same sender at steps strictly less than the current step). Defaults to 1.0 if the sender has no prior history.",
+    "rationale": "Fraudulent transactions often deviate sharply from the sender's normal transaction size. A very high ratio signals an unusual large transfer; a near-zero ratio may signal a test transaction.",
+    "leakage_check": "Same as sender_txn_count — computed only from prior step values. Verified by unit test.",
+    "availability_before_prediction": "Same as sender_txn_count — requires per-sender rolling average to be maintained in the serving system."
+  },
+  "step_sin": {
+    "calculation": "sin(2 * pi * step / 744) where 744 = max step in the PaySim dataset (one month of hourly steps).",
+    "rationale": "Fraud exhibits temporal patterns (time-of-day, day-of-week). Sinusoidal encoding preserves periodicity without imposing a false linear ordering on hours.",
+    "leakage_check": "Step is a direct attribute of the current transaction. No temporal look-ahead is possible by construction.",
+    "availability_before_prediction": "Available at prediction time. Step is part of the raw transaction record."
+  },
+  "step_cos": {
+    "calculation": "cos(2 * pi * step / 744). Paired with step_sin to form a 2D cyclical encoding.",
+    "rationale": "See step_sin. Together sin+cos provide a continuous, distance-preserving encoding of time.",
+    "leakage_check": "Same as step_sin — no look-ahead possible.",
+    "availability_before_prediction": "Available at prediction time."
+  }
+}

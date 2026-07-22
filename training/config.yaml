@@ -1,0 +1,40 @@
+seed: 42
+data:
+  processed_path: data/processed/paysim_400k.csv
+split:
+  train_ratio: 0.70
+  val_ratio: 0.15
+  test_ratio: 0.15
+model:
+  name: xgboost
+  max_depth: 6
+  learning_rate: 0.1
+  n_estimators: 500
+  subsample: 0.8
+  colsample_bytree: 0.8
+  early_stopping_rounds: 20
+  scale_pos_weight: null  # computed from class ratio at runtime
+features:
+  raw:
+    - amount
+    - type
+    - step
+    - oldbalanceOrg
+    - newbalanceOrig
+    - oldbalanceDest
+    - newbalanceDest
+  engineered:
+    - balance_delta
+    - sender_txn_count
+    - amount_to_avg_ratio
+    - step_sin
+    - step_cos
+  exclude:
+    - isFlaggedFraud
+    - nameOrig
+    - nameDest
+risk_tiers:
+  Low: 0.25
+  Medium: 0.50
+  High: 0.75
+  Critical: 1.0
